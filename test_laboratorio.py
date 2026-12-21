@@ -2,6 +2,7 @@ import os
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 
 import laboratorio
 
@@ -24,12 +25,25 @@ def prova(risposta):
 
 
 class TestLabMedia(unittest.TestCase):
+    @patch.dict(os.environ, SPIEGA_ERRORE_LANG="it")
     def test_risultati_solo_dopo_la_risposta(self):
         uscita, prima, dopo = prova("8")
         self.assertEqual(uscita, 0)
+        self.assertIn("7.0", prima)
         self.assertNotIn("12", prima)
-        self.assertIn("12", dopo)
+        self.assertIn("media giusta", dopo)
+        self.assertIn("24 / 2", dopo)
+        self.assertIn("12.0", dopo)
+        self.assertIn("24 / 3 = 8.0", dopo)
         self.assertIn("len(voti)", dopo)
+
+    def test_dividere_per_tre_fallisce_con_quattro_voti(self):
+        risposte = iter(["2", "3"])
+        righe = []
+        laboratorio.scegli_correzione(lambda _: next(risposte), righe.append)
+        self.assertIn("[6, 8, 10, 4]", righe[-2])
+        self.assertIn("len(voti)", righe[-1])
+        self.assertIn("zero", righe[-1])
 
     def test_invio_e_fine_input(self):
         for risposta in ("", None):
@@ -62,6 +76,18 @@ class TestCorrezioniEIntento(unittest.TestCase):
         self.assertTrue(self.intento("07", "1")[-1].endswith("->  8"))
         self.assertTrue(self.intento("07", "2")[-1].endswith("->  071"))
         self.assertIn("ciao", self.intento("ciao", "1")[-1])
+
+    @patch.dict(os.environ, SPIEGA_ERRORE_LANG="it")
+    def test_spiega_i_due_significati_di_piu(self):
+        somma = self.intento("7", "1")
+        testo = self.intento("7", "2")
+        self.assertIn("input() restituisce '7'", somma[1])
+        self.assertIn("somma due numeri", somma[-2])
+        self.assertIn("unisce i due testi", testo[-2])
+
+    def test_risultato_al_posto_della_scelta(self):
+        self.assertIn("--intento", self.intento("7", "8")[-1])
+        self.assertNotIn("--intento", self.intento("7", "")[-1])
 
     def test_uscita(self):
         self.assertEqual(len(self.intento("")), 1)

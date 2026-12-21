@@ -19,12 +19,12 @@ def lab_media(leggi=input, scrivi=print):
     scrivi(t("Scopo: calcolare la media di una lista (non vuota) di voti.",
              "Goal: compute the average of a (non-empty) list of marks."))
     scrivi("\n    voti = [6, 8]\n    print(sum(voti) / 2)\n")
-    scrivi(t(f"Stampa {media_sbagliata([6, 8]):g}. La media di 6 e 8 è {media_giusta([6, 8]):g}.",
-             f"It prints {media_sbagliata([6, 8]):g}. The average of 6 and 8 is {media_giusta([6, 8]):g}."))
+    scrivi(t(f"Stampa {media_sbagliata([6, 8])}. La media di 6 e 8 è {media_giusta([6, 8]):g}.",
+             f"It prints {media_sbagliata([6, 8])}. The average of 6 and 8 is {media_giusta([6, 8]):g}."))
     scrivi(t("Ora aggiungiamo un 10: voti = [6, 8, 10]", "Now we add a 10: voti = [6, 8, 10]"))
     try:
-        risposta = leggi(t("Cosa stamperà il programma? (Invio per uscire): ",
-                           "What will the program print? (Enter to quit): ")).strip()
+        risposta = leggi(t("La riga con print resta uguale. Che numero stamperà? (Invio per uscire): ",
+                           "The print line stays the same. What number will it print? (Enter to quit): ")).strip()
     except (EOFError, KeyboardInterrupt, RuntimeError):
         scrivi("")
         return 0
@@ -39,14 +39,18 @@ def lab_media(leggi=input, scrivi=print):
         previsto = None
     if previsto == ottenuto:
         scrivi(t("Previsione giusta.", "Your prediction is right."))
+    elif previsto == atteso:
+        scrivi(t("Hai calcolato la media giusta! Guarda però il divisore nel codice.",
+                 "You found the right average! Now check the divisor in the code."))
     else:
-        scrivi(t("Non proprio.", "Not quite."))
-    scrivi(t(f"Il programma stampa {ottenuto:g}, ma la media è {atteso:g}.",
-             f"The program prints {ottenuto:g}, but the average is {atteso:g}."))
-    scrivi(t("Python non segnala errori: divide per 2 anche se i voti sono 3.\n"
-             "Con due voti sembrava giusto solo perché erano proprio due.",
-             "Python reports no error: it divides by 2 even with 3 marks.\n"
-             "With two marks it looked right only because there were two."))
+        scrivi(t("Seguiamo il calcolo passo per passo.", "Let's work through the calculation."))
+    totale = sum(voti)
+    scrivi(t(f"Il programma calcola {totale} / 2 e stampa {ottenuto}.\n"
+             f"I voti sono {len(voti)}. La media è {totale} / {len(voti)} = {atteso}.",
+             f"The program calculates {totale} / 2 and prints {ottenuto}.\n"
+             f"There are {len(voti)} marks. The average is {totale} / {len(voti)} = {atteso}."))
+    scrivi(t("Python esegue / 2 senza errori anche quando cambia il numero di voti.",
+             "Python still divides by 2 without an error when the number of marks changes."))
     scegli_correzione(leggi, scrivi)
     return 0
 
@@ -71,7 +75,8 @@ def primo_caso_che_smentisce(divisore):
 
 def scegli_correzione(leggi, scrivi):
     """Lo studente sceglie una correzione e la vede alla prova, finché regge o esce."""
-    scrivi(t("\nQuale correzione funziona sempre?", "\nWhich fix always works?"))
+    scrivi(t("\nQuale formula funziona per qualsiasi lista non vuota di voti?",
+             "\nWhich formula works for any non-empty list of marks?"))
     for numero, (testo, _) in enumerate(CORREZIONI, start=1):
         scrivi(f"  {numero}) {testo}")
     for _tentativo in range(6):
@@ -87,14 +92,14 @@ def scegli_correzione(leggi, scrivi):
             continue
         smentita = primo_caso_che_smentisce(CORREZIONI[int(risposta) - 1][1])
         if smentita is None:
-            scrivi(t("Regge in tutti i casi provati: divide per il numero dei voti.\n"
-                     "Le prove coprono solo i casi provati; la lista non deve essere vuota.",
-                     "It holds in every case tried: it divides by the number of marks.\n"
-                     "Tests only cover the cases tried; the list must not be empty."))
+            scrivi(t("Giusto! len(voti) conta i voti. Con tre voti dividi per 3, con quattro per 4.\n"
+                     "Se la lista è vuota, divideresti per zero.",
+                     "Correct! len(voti) counts the marks. With three marks you divide by 3, with four by 4.\n"
+                     "An empty list would make you divide by zero."))
             return
         voti, ottenuto, atteso = smentita
-        scrivi(t(f"Con {voti} stampa {ottenuto:.3g}, ma la media è {atteso:g}. Riprova.",
-                 f"With {voti} it prints {ottenuto:.3g}, but the average is {atteso:g}. Try again."))
+        scrivi(t(f"Con {voti} ottieni {ottenuto}. I voti sono {len(voti)} e la media è {atteso}.",
+                 f"With {voti} you get {ottenuto}. There are {len(voti)} marks and the average is {atteso}."))
 
 
 def lab_intento(leggi=input, scrivi=print):
@@ -105,11 +110,13 @@ def lab_intento(leggi=input, scrivi=print):
                        "Type a mark, for example 7 (Enter to quit): "))
         if not voto:
             return 0
-        scrivi(t(f"TypeError: voto è un testo (str) che vale {voto!r}, 1 è un numero (int).",
-                 f"TypeError: voto is text (str) with value {voto!r}, 1 is a number (int)."))
-        scrivi(t("Che cosa volevi ottenere?\n  1) una somma tra numeri\n  2) i due testi uniti",
-                 "What did you want?\n  1) a sum of numbers\n  2) the two texts joined"))
-        scelta = leggi(t("Numero (Invio per uscire): ", "Number (Enter to quit): ")).strip()
+        scrivi(t(f"input() restituisce {voto!r} come testo (str), anche se digiti solo cifre.\n"
+                 "TypeError: Python non può sommare un testo e il numero 1 (int).",
+                 f"input() returns {voto!r} as text (str), even if you type only digits.\n"
+                 "TypeError: Python cannot add text and the number 1 (int)."))
+        scrivi(t("Che cosa volevi fare?\n  1) Aumentare il voto di uno\n  2) Aggiungere la cifra 1 in fondo",
+                 "What did you mean to do?\n  1) Increase the mark by one\n  2) Append the digit 1"))
+        scelta = leggi(t("Scegli 1 o 2 (Invio per uscire): ", "Choose 1 or 2 (Enter to quit): ")).strip()
     except (EOFError, KeyboardInterrupt, RuntimeError):
         scrivi("")
         return 0
@@ -120,8 +127,15 @@ def lab_intento(leggi=input, scrivi=print):
             scrivi(t(f"print(int(voto) + 1) funziona solo con un numero intero: {voto!r} non lo è.",
                      f"print(int(voto) + 1) only works with a whole number: {voto!r} is not one."))
         else:
+            scrivi(t("int(voto) trasforma il testo in un numero intero. Ora + somma due numeri.",
+                     "int(voto) converts the text to an integer. Now + adds two numbers."))
             scrivi(f"print(int(voto) + 1)  ->  {somma}")
     elif scelta == "2":
         unito = voto + "1"
+        scrivi(t('Con le virgolette anche "1" è testo. Ora + unisce i due testi.',
+                 'With quotes, "1" is text too. Now + joins the two strings.'))
         scrivi(f"print(voto + \"1\")  ->  {unito}")
+    elif scelta:
+        scrivi(t("Scelta non valida. Rilancia --intento e scrivi 1 per sommare o 2 per unire i testi.",
+                 "Invalid choice. Run --intento again and type 1 to add or 2 to join the text."))
     return 0
