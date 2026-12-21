@@ -8,6 +8,7 @@ import json
 import os
 import tempfile
 
+from lingua import regole, t
 from regole_sicurezza import REGOLE
 
 NOME_FILE = ".spiega_errore_progressi.json"
@@ -83,19 +84,19 @@ def testo_progressi():
     """Il riepilogo da mostrare con --progressi."""
     dati = carica()
     if not dati:
-        return "Ancora nessun progresso. Prova --quiz oppure --impara nome_file.py."
-    righe = ["I tuoi progressi (solo sul tuo computer):", ""]
+        return t("Ancora nessun progresso. Prova --quiz oppure --impara nome_file.py.", "No progress yet. Try --quiz or --impara file.py.")
+    righe = [t("I tuoi progressi (solo sul tuo computer):", "Your progress (on your computer only):"), ""]
     ordinati = sorted(dati.items(), key=lambda x: (-(x[1]["sbagliate"] - x[1]["giuste"]), x[0]))
     for argomento, voce in ordinati:
         totale = voce["giuste"] + voce["sbagliate"]
         nome = argomento
         if argomento in REGOLE:
-            nome = f"{argomento} ({REGOLE[argomento]['titolo']})"
-        righe.append(f"  {nome}: risposte giuste {voce['giuste']} su {totale}")
+            nome = f"{argomento} ({regole()[argomento]['titolo']})"
+        righe.append(t(f"  {nome}: risposte giuste {voce['giuste']} su {totale}", f"  {nome}: {voce['giuste']} correct of {totale}"))
     da_fare = [a for a, v in ordinati if v["sbagliate"] > v["giuste"]]
     righe.append("")
     if da_fare:
-        righe.append("Da ripassare: " + ", ".join(da_fare[:5]))
+        righe.append(t("Da ripassare: ", "To review: ") + ", ".join(da_fare[:5]))
     else:
-        righe.append("Non hai nulla di arretrato. Continua così.")
+        righe.append(t("Non hai nulla di arretrato. Continua così.", "Nothing to catch up on. Keep going."))
     return "\n".join(righe)

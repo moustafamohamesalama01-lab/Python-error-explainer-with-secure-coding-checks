@@ -9,6 +9,7 @@ import re
 import tokenize
 import warnings
 
+from lingua import regole, t
 from regole_sicurezza import REGOLE
 
 # Il nome deve FINIRE così: 'db_password' sì, 'token_type' no.
@@ -21,6 +22,8 @@ SUFFISSI_DA_GENERARE_CASUALI = (
 )
 # Caratteri che compaiono nelle espressioni regolari e nelle frasi, non nei segreti.
 CARATTERI_NON_SEGRETI = set("\\()[]^$| ")
+# Solo segnaposto evidenti: "changeme", "<il-tuo-token>", "YOUR_API_KEY", "xxxxxxxx".
+SEGNAPOSTO = re.compile(r"(?i)change[-_]?me|<[^<>]*>|your[-_]\w*(key|token|password|secret)([-_]here)?|x{6,}|\*{6,}")
 
 FUNZIONI_SUBPROCESS = ("run", "call", "check_call", "check_output", "Popen")
 COMANDI_SHELL = (
@@ -121,6 +124,8 @@ def sembra_un_segreto(nodo, nome=None):
         return False
     if nome is not None and testo.lower() == nome.lower():
         return False
+    if SEGNAPOSTO.fullmatch(testo):
+        return False
     return len(testo) >= 6 and not (set(testo) & CARATTERI_NON_SEGRETI)
 
 
@@ -129,10 +134,25 @@ def nome_finisce_con(nome, suffissi):
     return any(nome.endswith(s) for s in suffissi)
 
 
+def valore_innocuo(nodo):
+    """Una costante o int(...)/float(...)/len(...): non può cambiare una query."""
+    if isinstance(nodo, ast.Constant):
+        return True
+    return (
+        isinstance(nodo, ast.Call)
+        and isinstance(nodo.func, ast.Name)
+        and nodo.func.id in ("int", "float", "len")
+    )
+
+
 def query_costruita_col_testo(arg):
     """True se la query SQL è fatta con f-string, +, % o .format."""
     if isinstance(arg, ast.JoinedStr):
-        return any(isinstance(v, ast.FormattedValue) for v in arg.values)
+        return any(
+            isinstance(v, ast.FormattedValue)
+            and (v.format_spec is not None or not valore_innocuo(v.value))
+            for v in arg.values
+        )
     if isinstance(arg, ast.BinOp):
         if isinstance(arg.op, ast.Add):
             lati = (arg.left, arg.right)
@@ -457,13 +477,13 @@ def solo_stampabile(testo):
 
 def testo_problema(problema):
     """Il testo da mostrare per un problema."""
-    regola = REGOLE[problema["codice"]]
+    regola = regole()[problema["codice"]]
     righe = [
-        f"Riga {problema['riga']}: {regola['titolo']} "
-        f"[{problema['codice']}, {regola['cwe']}, gravità {regola['gravita']}]",
-        f"  Codice: {solo_stampabile(problema['testo_riga'])}",
-        f"  Perché è pericoloso: {regola['cosa']}",
-        "  Se intendevi:",
+        t("Riga", "Line") + f" {problema['riga']}: {regola['titolo']} "
+        f"[{problema['codice']}, {regola['cwe']}, " + t("gravità", "severity") + f" {regola['gravita']}]",
+        t("  Codice: ", "  Code: ") + solo_stampabile(problema["testo_riga"]),
+        t("  Perché è pericoloso: ", "  Why it is dangerous: ") + regola["cosa"],
+        t("  Se intendevi:", "  If you meant:"),
     ]
     for numero, opzione in enumerate(regola["opzioni"], start=1):
         righe.append(f"    {numero}) {opzione['se']}")
@@ -472,31 +492,31 @@ def testo_problema(problema):
 
 def scegli_opzione(problema):
     """Fa scegliere il caso e mostra come si risolve."""
-    regola = REGOLE[problema["codice"]]
+    regola = regole()[problema["codice"]]
     opzioni = regola["opzioni"]
     while True:
         try:
-            risposta = input("  Qual è il tuo caso? Numero (Invio per andare avanti): ")
+            risposta = input(t("  Qual è il tuo caso? Numero (Invio per andare avanti): ", "  Which is your case? Number (Enter to go on): "))
         except (EOFError, KeyboardInterrupt, RuntimeError):
             print()
             return
         if risposta == "":
             return
         if risposta.isdecimal() and 1 <= int(risposta) <= len(opzioni):
-            print("  Come si risolve:", opzioni[int(risposta) - 1]["come"])
-            print("  Sbagliato:")
+            print(t("  Come si risolve:", "  How to fix it:"), opzioni[int(risposta) - 1]["come"])
+            print(t("  Sbagliato:", "  Wrong:"))
             print(rientra(regola["sbagliato"]))
-            print("  Giusto:")
+            print(t("  Giusto:", "  Right:"))
             print(rientra(regola["giusto"]))
             return
-        print(f"  Scrivi un numero da 1 a {len(opzioni)}.")
+        print(t(f"  Scrivi un numero da 1 a {len(opzioni)}.", f"  Type a number from 1 to {len(opzioni)}."))
 
 
 def elenco_regole():
     """Il catalogo di tutte le regole, una riga ciascuna."""
     righe = []
-    for codice in sorted(REGOLE):
-        r = REGOLE[codice]
+    for codice in sorted(regole()):
+        r = regole()[codice]
         righe.append(f"{codice}  {r['cwe']:<9} {r['gravita']:<6} {r['titolo']}")
     return "\n".join(righe)
 
@@ -504,19 +524,19 @@ def elenco_regole():
 def testo_regola(codice):
     """La spiegazione completa di una regola, senza bisogno di un file."""
     codice = codice.upper()
-    if codice not in REGOLE:
+    if codice not in regole():
         return None
-    r = REGOLE[codice]
+    r = regole()[codice]
     righe = [
-        f"{codice}: {r['titolo']} [{r['cwe']}, gravità {r['gravita']}]",
-        f"Perché è pericoloso: {r['cosa']}",
-        "Sbagliato:",
+        f"{codice}: {r['titolo']} [{r['cwe']}, " + t("gravità", "severity") + f" {r['gravita']}]",
+        t("Perché è pericoloso: ", "Why it is dangerous: ") + r["cosa"],
+        t("Sbagliato:", "Wrong:"),
         rientra(r["sbagliato"]),
-        "Giusto:",
+        t("Giusto:", "Right:"),
         rientra(r["giusto"]),
-        "Se intendevi:",
+        t("Se intendevi:", "If you meant:"),
     ]
     for numero, opzione in enumerate(r["opzioni"], start=1):
         righe.append(f"  {numero}) {opzione['se']}")
-        righe.append(f"     Come: {opzione['come']}")
+        righe.append(t(f"     Come: {opzione['come']}", f"     How: {opzione['come']}"))
     return "\n".join(righe)

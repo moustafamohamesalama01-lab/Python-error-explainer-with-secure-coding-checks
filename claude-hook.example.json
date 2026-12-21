@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"PATH/TO/spiega-errore/claude_hook.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

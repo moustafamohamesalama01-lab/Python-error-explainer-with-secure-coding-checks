@@ -1,0 +1,34 @@
+{
+  "name": "spiega-errore",
+  "displayName": "spiega-errore: security check",
+  "description": "Local Python security check for learners. The code is read, never executed.",
+  "version": "0.1.0",
+  "license": "MIT",
+  "publisher": "local",
+  "engines": { "vscode": "^1.75.0" },
+  "categories": ["Linters", "Education"],
+  "main": "./extension.js",
+  "activationEvents": ["onLanguage:python"],
+  "contributes": {
+    "commands": [
+      { "command": "spiegaErrore.check", "title": "spiega-errore: Check this file" }
+    ],
+    "configuration": {
+      "title": "spiega-errore",
+      "properties": {
+        "spiegaErrore.python": {
+          "type": "string",
+          "default": "python",
+          "scope": "machine",
+          "description": "Python 3.9+ executable."
+        },
+        "spiegaErrore.folder": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Folder that contains diagnostica.py."
+        }
+      }
+    }
+  }
+}
