@@ -1,7 +1,9 @@
 """Il bug invisibile: un programma che finisce senza errori ma sbaglia il risultato.
 
-Usa solo dati inventati e calcoli scritti qui: non esegue file e non salva niente.
+Usa esempi o voti inseriti da chi studia. Non esegue file e non salva niente.
 """
+
+import math
 
 from lingua import t
 
@@ -12,6 +14,49 @@ def media_sbagliata(voti):
 
 def media_giusta(voti):
     return sum(voti) / len(voti)
+
+
+def trova_bug(leggi=input, scrivi=print):
+    """Lascia scegliere i voti che mostrano l'errore nel calcolo della media."""
+    scrivi(t("Trova tu il bug! Scegli dei voti per cui questa riga sbaglia la media.",
+             "Find the bug! Choose marks that make this line give the wrong average."))
+    scrivi("    print(sum(voti) / 2)")
+    while True:
+        try:
+            riga = leggi(t("Voti separati da spazi, per esempio 6 8 (Invio per uscire): ",
+                           "Marks separated by spaces, e.g. 6 8 (Enter to quit): "))
+        except (EOFError, KeyboardInterrupt, RuntimeError):
+            scrivi("")
+            return 0
+        parti = riga.split()
+        if not parti:
+            return 0
+        try:
+            voti = [float(parte.replace(",", ".")) for parte in parti]
+        except ValueError:
+            scrivi(t("Scrivi solo numeri separati da spazi. Puoi usare 7,5 oppure 7.5.",
+                     "Use only numbers separated by spaces. You can write 7.5 or 7,5."))
+            continue
+        totale = sum(voti)
+        if not math.isfinite(totale):
+            scrivi(t("Non riesco a calcolare la somma. Riprova con voti come 6 o 7,5.",
+                     "I can't calculate the sum. Try marks like 6 or 7.5."))
+            continue
+        ottenuto, giusto = media_sbagliata(voti), media_giusta(voti)
+        scrivi(t(f"Risultato ottenuto: {ottenuto:.12g}", f"Actual result: {ottenuto:.12g}"))
+        scrivi(t(f"Risultato giusto: {giusto:.12g}", f"Correct result: {giusto:.12g}"))
+        if ottenuto != giusto:
+            scrivi(t("Hai trovato il bug! Il codice divide sempre per 2.\n"
+                     f"Per la media dividi la somma per il numero di voti. Qui len(voti) vale {len(voti)}.",
+                     "You found the bug! The code always divides by 2.\n"
+                     f"For the average, divide the sum by the number of marks. Here len(voti) is {len(voti)}."))
+            return 0
+        if totale == 0:
+            scrivi(t("I risultati coincidono. Prova con voti che diano una somma diversa da zero.",
+                     "The results match. Try marks that add up to something other than zero."))
+        else:
+            scrivi(t("I risultati coincidono. Prova a cambiare il numero di voti.",
+                     "The results match. Try changing the number of marks."))
 
 
 def lab_media(leggi=input, scrivi=print):

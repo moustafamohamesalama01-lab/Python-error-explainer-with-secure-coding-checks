@@ -8,6 +8,7 @@ Uso:
     python spiega_errore.py --spiega SEC001           spiega una regola
     python spiega_errore.py --impara nome_file.py     come sopra, ma prima provi a capire tu
     python spiega_errore.py --lab media               un bug senza errori di Python
+    python spiega_errore.py --trova-bug               scegli i voti che rivelano il bug
     python spiega_errore.py --intento                 8 oppure "71"? scegli cosa volevi
     python spiega_errore.py --quiz                    quiz su errori e sicurezza
     python spiega_errore.py --progressi               cosa sai già e cosa ripassare
@@ -259,6 +260,7 @@ def uso():
     print("  python spiega_errore.py --impara nome_file.py")
     print("  python spiega_errore.py --quiz")
     print("  python spiega_errore.py --lab media")
+    print("  python spiega_errore.py --trova-bug")
     print("  python spiega_errore.py --intento")
     print("  python spiega_errore.py --progressi")
     print("  python spiega_errore.py --en ...   (English: put --en first)")
@@ -286,6 +288,9 @@ def main():
 
     if argomenti == ["--lab", "media"]:
         sys.exit(laboratorio.lab_media())
+
+    if argomenti == ["--trova-bug"]:
+        sys.exit(laboratorio.trova_bug())
 
     if argomenti == ["--intento"]:
         sys.exit(laboratorio.lab_intento())

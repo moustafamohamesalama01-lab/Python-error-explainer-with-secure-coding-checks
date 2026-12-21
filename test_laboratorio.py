@@ -60,6 +60,49 @@ class TestLabMedia(unittest.TestCase):
         self.assertEqual(r.returncode, 0)
         self.assertIn("Your prediction is right", r.stdout)
 
+
+class TestTrovaBug(unittest.TestCase):
+    def lancia(self, ingresso, *opzioni):
+        ambiente = dict(os.environ, PYTHONIOENCODING="utf-8", SPIEGA_ERRORE_LANG="it")
+        r = subprocess.run(
+            [sys.executable, os.path.join(QUI, "spiega_errore.py"), *opzioni, "--trova-bug"],
+            input=ingresso, capture_output=True, encoding="utf-8", env=ambiente, timeout=10,
+        )
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stderr, "")
+        return r.stdout
+
+    def test_due_voti_poi_tre(self):
+        testo = self.lancia("6 8\n6 8 10\n")
+        self.assertIn("Risultato ottenuto: 7\nRisultato giusto: 7\n", testo)
+        self.assertIn("I risultati coincidono", testo)
+        self.assertIn("Risultato ottenuto: 12\nRisultato giusto: 8\n", testo)
+        self.assertIn("Hai trovato il bug", testo)
+        self.assertIn("len(voti) vale 3", testo)
+
+    def test_somma_zero_non_rivela_il_bug(self):
+        testo = self.lancia("0 0 0\n\n")
+        self.assertIn("I risultati coincidono", testo)
+        self.assertIn("somma diversa da zero", testo)
+        self.assertNotIn("Hai trovato il bug", testo)
+
+    def test_invio_spazi_e_fine_input(self):
+        for ingresso in ("\n", "   \n", ""):
+            with self.subTest(ingresso=ingresso):
+                self.assertNotIn("Risultato", self.lancia(ingresso))
+
+    def test_scartare_input_non_valido_e_riprovare(self):
+        testo = self.lancia("[]\n6 ciao 8\n2+3\nnan\ninf\n1e308 1e308\n7,5 8.5 8\n")
+        self.assertIn("Scrivi solo numeri", testo)
+        self.assertEqual(testo.count("Risultato ottenuto"), 1)
+        self.assertIn("Risultato ottenuto: 12\nRisultato giusto: 8\n", testo)
+
+    def test_un_voto_in_inglese(self):
+        testo = self.lancia("9\n", "--en")
+        self.assertIn("Actual result: 4.5\nCorrect result: 9\n", testo)
+        self.assertIn("You found the bug", testo)
+
+
 class TestCorrezioniEIntento(unittest.TestCase):
     def test_quale_caso_smentisce(self):
         due, tre, lunghezza = [d for _, d in laboratorio.CORREZIONI]

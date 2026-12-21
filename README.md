@@ -44,6 +44,12 @@ Esercitarti:
     python spiega_errore.py --impara nome_file.py
     python spiega_errore.py --quiz
     python spiega_errore.py --progressi
+    python spiega_errore.py --trova-bug
+
+Con `--trova-bug` scegli tu i voti per mettere alla prova il calcolo della media.
+Scrivili separati da spazi, per esempio `6 8`. Puoi usare anche `7,5` o `7.5`.
+Confronta il risultato del programma con la media giusta. Se coincidono, prova
+con altri voti. Per uscire premi Invio su una riga vuota.
 
 Con `--impara` il programma gira come al solito, ma quando c'è un errore ti fa prima
 fermare e pensare a cosa vuol dire, e solo dopo mostra la spiegazione. Alla fine sei tu a dire
