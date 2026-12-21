@@ -7,6 +7,8 @@ Uso:
     python spiega_errore.py --regole                  elenco delle regole di sicurezza
     python spiega_errore.py --spiega SEC001           spiega una regola
     python spiega_errore.py --impara nome_file.py     come sopra, ma prima provi a capire tu
+    python spiega_errore.py --lab media               un bug senza errori di Python
+    python spiega_errore.py --intento                 8 oppure "71"? scegli cosa volevi
     python spiega_errore.py --quiz                    quiz su errori e sicurezza
     python spiega_errore.py --progressi               cosa sai già e cosa ripassare
 """
@@ -23,6 +25,7 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from lingua import spiegazioni, t
+import laboratorio
 import limiti
 import progressi
 import quiz
@@ -181,6 +184,8 @@ def spiega_esecuzione(nome_file, impara=False, limitato=False):
         if errore.strip():
             sys.stderr.write(errore)
         print(t("Nessun errore. Il programma è andato bene.", "No error. The program ran fine."))
+        print(t("Attenzione: non ho controllato se il risultato è quello che volevi.",
+                "Note: I did not check that the result is what you wanted."))
         return 0
 
     if codice in CODICI_CTRL_C:
@@ -253,6 +258,8 @@ def uso():
     print("  python spiega_errore.py --spiega SEC001")
     print("  python spiega_errore.py --impara nome_file.py")
     print("  python spiega_errore.py --quiz")
+    print("  python spiega_errore.py --lab media")
+    print("  python spiega_errore.py --intento")
     print("  python spiega_errore.py --progressi")
     print("  python spiega_errore.py --en ...   (English: put --en first)")
 
@@ -276,6 +283,12 @@ def main():
 
     if len(argomenti) == 2 and argomenti[0] == "--limiti":
         sys.exit(spiega_esecuzione(argomenti[1], limitato=True))
+
+    if argomenti == ["--lab", "media"]:
+        sys.exit(laboratorio.lab_media())
+
+    if argomenti == ["--intento"]:
+        sys.exit(laboratorio.lab_intento())
 
     if argomenti == ["--quiz"]:
         quiz.esegui_quiz()

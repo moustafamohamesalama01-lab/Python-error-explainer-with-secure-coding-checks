@@ -94,7 +94,10 @@ def _limiti_posix(memoria, secondi):
                     valore = min(valore, massimo)
                 resource.setrlimit(tipo, (valore, valore))
             except (AttributeError, OSError, ValueError):
-                pass
+                # Su Mac il limite di memoria spesso non si può impostare (vedi sopra).
+                # In ogni altro caso non si parte senza limiti.
+                if not (sys.platform == "darwin" and nome == "RLIMIT_AS"):
+                    raise
 
     return applica
 
@@ -114,7 +117,10 @@ def esegui_limitato(comando, secondi=SECONDI, memoria_mb=MEMORIA_MB, processi=PR
         opzioni["preexec_fn"] = _limiti_posix(memoria, secondi)
     processo = None
     try:
-        processo = subprocess.Popen(comando, **opzioni)
+        try:
+            processo = subprocess.Popen(comando, **opzioni)
+        except subprocess.SubprocessError as errore:  # preexec_fn fallita
+            raise OSError("impossibile applicare i limiti") from errore
         if job is not None:
             import ctypes
             from ctypes import wintypes
